@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paint App — Hand Gesture Drawing</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="paint.css">
+</head>
+<body>
+
+<div id="toolbar">
+  <span id="app-title">🎨 Paint</span>
+
+  <span class="tool-label">Draw</span>
+  <button class="tool-btn active" id="brush-btn" title="Brush (B)">✏️</button>
+  <button class="tool-btn" id="eraser-btn" title="Eraser (E)">🧹</button>
+  <button class="tool-btn" id="fill-btn" title="Fill (F)">🪣</button>
+  <button class="tool-btn" id="eyedropper-btn" title="Eyedropper (I)">🔍</button>
+  <div class="sep"></div>
+
+  <span class="tool-label">Shapes</span>
+  <button class="tool-btn" id="rect-btn" title="Rectangle (R)">▭</button>
+  <button class="tool-btn" id="filled-rect-btn" title="Filled Rect">▬</button>
+  <button class="tool-btn" id="circle-btn" title="Circle (C)">○</button>
+  <button class="tool-btn" id="filled-circle-btn" title="Filled Circle">●</button>
+  <button class="tool-btn" id="line-btn" title="Line (L)">╱</button>
+  <button class="tool-btn" id="arrow-btn" title="Arrow">➜</button>
+  <div class="sep"></div>
+
+  <span class="tool-label">Color</span>
+  <input type="color" id="color-picker" value="#ff5533">
+  <div class="color-preset active" style="background:#ff5533" data-color="#ff5533"></div>
+  <div class="color-preset" style="background:#ffcc00" data-color="#ffcc00"></div>
+  <div class="color-preset" style="background:#00ccff" data-color="#00ccff"></div>
+  <div class="color-preset" style="background:#22cc66" data-color="#22cc66"></div>
+  <div class="color-preset" style="background:#cc44ff" data-color="#cc44ff"></div>
+  <div class="color-preset" style="background:#ff3366" data-color="#ff3366"></div>
+  <div class="color-preset" style="background:#111111" data-color="#111111"></div>
+  <div class="color-preset" style="background:#ffffff;border:1.5px solid #555" data-color="#ffffff"></div>
+  <div class="sep"></div>
+
+  <div class="slider-group">
+    <span class="tool-label">Brush</span>
+    <input type="range" id="size-slider" min="1" max="60" value="5">
+    <span id="size-label">5px</span>
+  </div>
+  <div class="slider-group">
+    <span class="tool-label">Eraser</span>
+    <input type="range" id="eraser-size-slider" min="10" max="200" value="50">
+    <span id="eraser-size-label">50px</span>
+  </div>
+  <div class="slider-group">
+    <span class="tool-label">Opacity</span>
+    <input type="range" id="opacity-slider" min="5" max="100" value="100">
+    <span id="opacity-label">100%</span>
+  </div>
+  <div class="sep"></div>
+
+  <button class="tool-btn" id="undo-btn" title="Undo (Ctrl+Z)">↩</button>
+  <button class="tool-btn" id="redo-btn" title="Redo (Ctrl+Y)">↪</button>
+  <button class="tool-btn" id="clear-btn" title="Clear All">🗑️</button>
+  <button class="tool-btn" id="save-btn" title="Save PNG">💾</button>
+  <div class="sep"></div>
+  <button class="tool-btn" id="cam-btn" title="Hand Gesture Camera">📷</button>
+</div>
+
+<div id="canvas-wrap">
+  <canvas id="main-canvas"></canvas>
+
+  <div id="cam-overlay">
+    <video id="cam-video" autoplay playsinline muted></video>
+    <canvas id="draw-overlay"></canvas>
+    <canvas id="cam-canvas"></canvas>
+    <div id="cursor-dot"></div>
+    <div id="eraser-ring"></div>
+    <div id="cam-status">⏳ Camera load ho rahi hai...</div>
+    <div id="gesture-hint">☝️ draw &nbsp;|&nbsp; ✌️ ruk &nbsp;|&nbsp; ✋ erase &nbsp;|&nbsp; 🤏 colour &nbsp;|&nbsp; 👊 camera off</div>
+  </div>
+
+  <!-- Color Wheel Popup — shown at finger position -->
+  <div id="color-wheel-popup">
+    <div class="cw-title">🎨 Colour chuno</div>
+    <div style="position:relative;display:inline-block;">
+      <canvas id="color-wheel-canvas" width="160" height="160"></canvas>
+      <div id="cw-crosshair"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div id="cw-preview" style="background:#ff5533"></div>
+      <span id="cw-preview-label">#ff5533</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;width:100%;">
+      <span style="font-family:'Space Mono',monospace;font-size:9px;color:#666;">DARK</span>
+      <input type="range" id="cw-brightness" min="10" max="100" value="100" style="flex:1;">
+      <span style="font-family:'Space Mono',monospace;font-size:9px;color:#666;">BRIGHT</span>
+    </div>
+    <div id="cw-presets">
+      <div class="cw-preset-dot selected" style="background:#ff5533" data-color="#ff5533"></div>
+      <div class="cw-preset-dot" style="background:#ffcc00" data-color="#ffcc00"></div>
+      <div class="cw-preset-dot" style="background:#00ccff" data-color="#00ccff"></div>
+      <div class="cw-preset-dot" style="background:#22cc66" data-color="#22cc66"></div>
+      <div class="cw-preset-dot" style="background:#cc44ff" data-color="#cc44ff"></div>
+      <div class="cw-preset-dot" style="background:#ff3366" data-color="#ff3366"></div>
+      <div class="cw-preset-dot" style="background:#111111" data-color="#111111"></div>
+      <div class="cw-preset-dot" style="background:#ffffff;border:1.5px solid #555" data-color="#ffffff"></div>
+    </div>
+    <div class="cw-close-hint" id="cw-close-hint">haath kholo → colour confirm</div>
+  </div>
+
+  <div id="gesture-toast"></div>
+</div>
+
+<div id="statusbar">
+  <span id="coord-display">x: 0, y: 0</span>
+  <span id="gesture-display"></span>
+  <span id="finger-count"></span>
+  <span style="margin-left:auto;color:#3a3a3a">B=Brush E=Eraser F=Fill R=Rect C=Circle L=Line Ctrl+Z=Undo</span>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="paint.js"></script>
+</body>
+</html>
